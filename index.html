@@ -925,7 +925,7 @@ function renderEvalStudentList() {
     let statusIcon='⬜', statusText='Non évalué', statusColor='var(--muted)';
     if (res) {
       if (curEvalType==='savoir-nager') {
-        if (res.validated) { statusIcon='✅'; statusText='Validé (4/4)'; statusColor='var(--green)'; }
+        if (res.validated) { statusIcon=res.niveau==='excellent'?'⭐':'✅'; statusText='Validé (4/4)'+(res.niveau?' · '+snNiveauLabel(res.niveau):' · niveau ?'); statusColor='var(--green)'; }
         else { statusIcon='❌'; statusText=`Échec étape ${res.failStep}/4`; statusColor='var(--red)'; }
       } else if (curEvalType==='20m') {
         statusIcon='🏊'; statusText=`Niveau ${res.niveau}${res.note?' · '+res.note+'/20':''}`;
@@ -1004,7 +1004,7 @@ function exportApsaComplet(apsa) {
       if (res) {
         date = res.date||'';
         if (ev.id==='savoir-nager') {
-          result = res.validated?'Validé':'Non validé';
+          result = res.validated?('Validé'+(res.niveau?' · '+snNiveauLabel(res.niveau):'')):'Non validé';
           note   = res.validated?'Validé':`Échec étape ${res.failStep}`;
           detail = res.note||'';
         } else if (ev.id==='20m') {
@@ -1454,6 +1454,15 @@ function snValidate(idx, ok) {
   }
 }
 
+function snNiveauLabel(n){ return n==='excellent'?'Très bon nageur':n==='normal'?'Nageur normal':''; }
+function snSetNiveau(n){
+  const key = `${curEvalGroup}_${curApsa}_${curEvalType}_${snStudentId}`;
+  if (!evals[key]) return;
+  evals[key].niveau = n; saveEvals();
+  toast(n==='excellent'?'⭐ Très bon nageur':'👍 Nageur normal');
+  renderSNResult();
+}
+
 function renderSNResult() {
   const key = `${curEvalGroup}_${curApsa}_${curEvalType}_${snStudentId}`;
   const res = evals[key];
@@ -1474,6 +1483,12 @@ function renderSNResult() {
         <div class="sn-result-title">Test validé !</div>
         <div class="sn-result-sub">${stu?.nom} ${stu?.prenom}</div>
         <div class="sn-result-badge" style="background:rgba(63,185,80,.2);color:var(--green)">✅ 4 / 4 étapes réussies</div>
+        <div class="slabel" style="text-align:center">Niveau de nage</div>
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <button class="btn ${res.niveau==='excellent'?'':'btn-ghost'}" style="flex:1;padding:14px 6px" onclick="snSetNiveau('excellent')">⭐ Très bon<br>nageur</button>
+          <button class="btn ${res.niveau==='normal'?'':'btn-ghost'}" style="flex:1;padding:14px 6px" onclick="snSetNiveau('normal')">👍 Nageur<br>normal</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:12px">Pour répartir les élèves dans les lignes d'eau</div>
         <button class="btn btn-ghost" onclick="goBack()">← Retour à la liste</button>
       </div>`;
   } else {
@@ -1702,7 +1717,7 @@ function exportEvalExcel() {
     if (res) {
       date=res.date||'';
       if (curEvalType==='savoir-nager') {
-        result=res.validated?'Validé':'Non validé';
+        result=res.validated?('Validé'+(res.niveau?' · '+snNiveauLabel(res.niveau):'')):'Non validé';
         note=res.validated?'Validé':`Échec étape ${res.failStep}`;
         detail=res.note||'';
       } else if (curEvalType==='20m') {
